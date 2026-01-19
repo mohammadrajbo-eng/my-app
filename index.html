@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>كنز الصفقات (النسخة الكاملة)</title>
+    <style>
+        :root { --primary: #007AFF; --bg: #F2F2F7; --card-bg: #FFFFFF; --text: #1C1C1E; --subtext: #666668; }
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background-color: var(--bg); color: var(--text); margin: 0; padding: 15px; padding-bottom: 80px; -webkit-tap-highlight-color: transparent; }
+        .header { text-align: center; margin-bottom: 20px; }
+        h1 { font-size: 22px; margin: 0 0 10px 0; }
+        
+        /* Controls */
+        .controls { background: #fff; padding: 10px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 15px; }
+        .mode-toggle { display: flex; background: #E5E5EA; border-radius: 8px; padding: 3px; margin-bottom: 10px; }
+        .mode-btn { flex: 1; border: none; background: transparent; padding: 8px; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; }
+        .mode-btn.active { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.1); color: var(--primary); }
+        input#searchInput { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ddd; background: #F9F9F9; font-size: 14px; box-sizing: border-box; text-align: right; }
+
+        /* Cards */
+        .card { background: var(--card-bg); border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.03); border: 2px solid transparent; position: relative; }
+        .card.custom-mode { border-color: var(--primary); padding-top: 55px; }
+        
+        /* Rank Controls */
+        .rank-controls { display: none; position: absolute; top: 10px; left: 10px; right: 10px; align-items: center; gap: 8px; background: #F0F8FF; padding: 5px 10px; border-radius: 8px; }
+        .custom-mode .rank-controls { display: flex; }
+        .rank-input { width: 50px; text-align: center; padding: 5px; border-radius: 6px; border: 1px solid var(--primary); font-weight: bold; }
+        .move-btn { background: #fff; border: 1px solid #ccc; border-radius: 5px; padding: 5px 10px; font-size: 11px; cursor: pointer; flex: 1; }
+        .btn-top { color: #2E7D32; border-color: #2E7D32; }
+        .btn-bottom { color: #C62828; border-color: #C62828; }
+
+        /* Content */
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+        .site-name { font-weight: 800; font-size: 17px; }
+        .rank-badge { font-size: 11px; background: #000; color: #fff; padding: 2px 8px; border-radius: 10px; }
+        .custom-mode .rank-badge { display: none; }
+        .tag { font-size: 10px; padding: 3px 8px; border-radius: 4px; font-weight: bold; background: #eee; color: #555; display: inline-block; margin-bottom: 8px; }
+        .tag-ltd { background: #E3F2FD; color: #007AFF; } .tag-free { background: #E8F5E9; color: #2E7D32; } .tag-ai { background: #FFF3E0; color: #EF6C00; }
+        .desc { font-size: 13px; color: var(--subtext); line-height: 1.5; margin-bottom: 12px; border-right: 3px solid #eee; padding-right: 8px; }
+        .actions { display: flex; gap: 8px; }
+        .btn { flex: 1; padding: 10px; border-radius: 8px; text-decoration: none; text-align: center; font-weight: 600; font-size: 13px; }
+        .btn-visit { background-color: var(--primary); color: white; }
+        .btn-app { background-color: #000; color: white; flex: 0 0 auto; display: flex; align-items: center; padding: 10px 14px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>💎 كنز الصفقات (الكاملة)</h1>
+        <div class="controls">
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="btnOriginal" onclick="setMode('original')">الترتيب الأصلي</button>
+                <button class="mode-btn" id="btnCustom" onclick="setMode('custom')">ترتيبي الخاص ✏️</button>
+            </div>
+            <input type="text" id="searchInput" placeholder="بحث عن موقع، أو وصف..." onkeyup="filterList()">
+        </div>
+    </div>
+
+    <div id="listContainer"></div>
+
+    <script>
+        // قاعدة البيانات الكاملة (86 موقع) مع شرح موسع ودقيق
+        const allSites = [
+            { id: 1, name: "AppSumo", url: "https://www.appsumo.com", category: "LTD", app: "https://apps.apple.com/us/app/appsumo/id1543867372", desc: "أهم موقع في القائمة. يتيح لك شراء برمجيات باهظة (تدفع لها اشتراك شهري عادة) بدفعة واحدة مدى الحياة. مثالي للشركات الناشئة مع ضمان استرجاع 60 يوم." },
+            { id: 2, name: "Giveaway of the Day", url: "https://www.giveawayoftheday.com", category: "Free", desc: "موقع فريد يعطيك برنامجاً مدفوعاً (أصلياً وقانونياً) مجاناً بالكامل كل 24 ساعة. الشرط الوحيد هو تحميله وتفعيله في نفس اليوم." },
+            { id: 3, name: "Product Hunt", url: "https://www.producthunt.com", category: "News", app: "https://apps.apple.com/us/app/product-hunt/id966148259", desc: "المكان رقم 1 عالمياً لاكتشاف الأدوات الجديدة يومياً. استخدمه لتعرف 'الترند' في الذكاء الاصطناعي قبل الجميع وتحصل على عروض الإطلاق." },
+            { id: 4, name: "StackSocial", url: "https://www.stacksocial.com", category: "LTD", desc: "متجر تقني شامل. لا يكتفي بالبرمجيات بل يقدم حزم تطبيقات الماك (Mac Bundles)، ودورات تعليمية، وحتى أجهزة إلكترونية بخصومات كبيرة." },
+            { id: 5, name: "JoinSecret", url: "https://www.joinsecret.com", category: "Startups", desc: "كنز للشركات الناشئة. اشتراكك هنا يمنحك 'أرصدة' مجانية بالآلاف لخدمات مثل AWS, Notion, Stripe, Airtable لتستخدمها مجاناً في بدايتك." },
+            { id: 6, name: "AlternativeTo", url: "https://www.alternativeto.net", category: "Free", desc: "يوفر عليك المال عبر إيجاد البدائل. اكتب اسم أي برنامج غالي (مثل Adobe Illustrator) وسيعطيك قائمة ببدائله المجانية ومفتوحة المصدر." },
+            { id: 7, name: "Futurepedia Deals", url: "https://www.futurepedia.io/deals", category: "AI", desc: "أكبر مكتبة منظمة لأدوات الذكاء الاصطناعي. قسم الصفقات فيه ممتاز لاكتشاف أدوات AI تقدم تجارب مجانية أو خصومات." },
+            { id: 8, name: "SaaSZilla", url: "https://www.saaszilla.co", category: "AI/LTD", desc: "المنافس الصاعد لـ AppSumo. يركز بشكل مكثف على أدوات الذكاء الاصطناعي (AI Tools) وغالباً ما تكون أسعاره أرخص." },
+            { id: 9, name: "TheresAnAIForThat", url: "https://www.theresanaiforthat.com", category: "AI", desc: "محرك بحث ذكي للأدوات. فقط صف المشكلة التي تواجهها، وسيخبرك بأداة الذكاء الاصطناعي التي تحلها لك." },
+            { id: 10, name: "BetaList", url: "https://www.betalist.com", category: "Startups", desc: "احصل على البرامج قبل إطلاقها. التسجيل المبكر هنا يمنحك غالباً حسابات مجانية للأبد أو خصومات هائلة لأن المطورين يحتاجون لمجربين." },
+            { id: 11, name: "Microlaunch", url: "https://www.microlaunch.net", category: "LTD/AI", desc: "منصة لدعم المطورين المستقلين (Indie Hackers). ستجد هنا أدوات ذكية وبسيطة بأسعار رخيصة جداً." },
+            { id: 12, name: "OpenSourceAlternative", url: "https://www.opensourcealternative.to", category: "Free", desc: "متخصص فقط في البرمجيات 'مفتوحة المصدر'. استخدمه إذا كنت تريد استبدال برامج شركتك المدفوعة ببدائل مجانية تماماً وآمنة." },
+            { id: 13, name: "PitchGround", url: "https://www.pitchground.com", category: "LTD", desc: "يركز على أدوات النمو (Growth) والتسويق للشركات B2B. عروضهم قوية وغالباً ما تكون أدوات متقدمة تقنياً." },
+            { id: 14, name: "Dealify", url: "https://www.dealify.com", category: "LTD", desc: "أسسه مسوقون لأجل المسوقين. الصفقات هنا مختارة بعناية لتناسب وكالات التسويق الرقمي وأصحاب المواقع." },
+            { id: 15, name: "Envato Elements", url: "https://www.elements.envato.com", category: "Design", desc: "الاشتراك الأقوى للمصممين. دفع شهري واحد يفتح لك مكتبة لا نهائية من الصور، الفيديوهات، القوالب، والموسيقى." },
+            { id: 16, name: "F6S Perks", url: "https://www.f6s.com", category: "Startups", app: "https://apps.apple.com/us/app/f6s/id1164998638", desc: "مجتمع ريادي ضخم. يقدم قسم 'Perks' امتيازات وخصومات مجانية بقيمة تصل لمليون دولار لخدمات الاستضافة والبرمجيات." },
+            { id: 17, name: "Creative Market", url: "https://www.creativemarket.com", category: "Design", desc: "سوق للنخبة. تجد فيه خطوطاً وتصاميم 'Handmade' فريدة جداً وعالية الجودة لا تجدها في المواقع التجارية المعتادة." },
+            { id: 18, name: "MasterBundles", url: "https://www.masterbundles.com", category: "Design", desc: "يبيع 'حزم' تصميم ضخمة. مثلاً تشتري حزمة فيها 500 خط و 200 قالب بسعر صفقة واحدة رخيصة." },
+            { id: 19, name: "AppSumo Plus", url: "https://www.appsumo.com/plus", category: "LTD", desc: "عضوية مدفوعة داخل AppSumo تمنحك خصم 10% إضافي على كل شيء، ووصولاً لأدوات حصرية خاصة بالمشتركين فقط." },
+            { id: 20, name: "SaaSHub", url: "https://www.saashub.com", category: "Software", desc: "موقع محايد للمقارنة بين البرامج. يعطيك البدائل، والأسعار، ورأي المستخدمين الحقيقي في أي برنامج تفكر بشرائه." },
+            { id: 21, name: "BitsDuJour", url: "https://www.bitsdujour.com", category: "Software", desc: "يركز على برامج الكمبيوتر (Desktop Software) للويندوز والماك، ويقدم كوبونات خصم يومية تصل لـ 100%." },
+            { id: 22, name: "SharewareOnSale", url: "https://www.sharewareonsale.com", category: "Free/Soft", desc: "يقدم بشكل يومي برامج مدفوعة مجاناً (Giveaways) وكوبونات تخفيض ضخمة لبرامج الحماية والأدوات المساعدة." },
+            { id: 23, name: "ZPlatform AI", url: "https://www.zplatform.ai", category: "AI", desc: "قاعدة بيانات حديثة لأدوات الذكاء الاصطناعي، يتم تحديثها باستمرار لتشمل أحدث الابتكارات في السوق." },
+            { id: 24, name: "DealMirror", url: "https://www.dealmirror.com", category: "LTD", desc: "منصة صفقات تتميز بأسعارها المنخفضة جداً مقارنة بالمنافسين الكبار، خيار جيد للميزانيات المحدودة." },
+            { id: 25, name: "MightyDeals", url: "https://www.mightydeals.com", category: "Design", desc: "عروض يومية للمصممين ومطوري الويب، تشمل كتباً إلكترونية، كورسات، وقوالب بخصومات تصل إلى 90%." },
+            { id: 26, name: "BundleHunt", url: "https://www.bundlehunt.com", category: "Mac", desc: "نظام فريد لمستخدمي Mac: تدفع رسوم دخول بسيطة (مثل 5$) ثم تشتري برامج أصلية بأسعار زهيدة جداً (1-3$)." },
+            { id: 27, name: "NachoNacho", url: "https://www.nachonacho.com", category: "Startups", desc: "سوق B2B ذكي. يساعدك في إدارة اشتراكات شركتك والحصول على استرداد نقدي (Cashback) يصل لـ 30% على الأدوات." },
+            { id: 28, name: "FounderPass", url: "https://www.founderpass.com", category: "Startups", desc: "بطاقة عضوية للمؤسسين تفتح لك أبواب الخصومات والامتيازات (Perks) لخدمات تقنية وتسويقية عالمية." },
+            { id: 29, name: "Toolify.ai", url: "https://www.toolify.ai", category: "AI", desc: "دليل ضخم ومصنف للذكاء الاصطناعي، يرتب الأدوات حسب الزيارات والشعبية لتعرف ما يستخدمه العالم حالياً." },
+            { id: 30, name: "SaaSPirate", url: "https://www.saaspirate.com", category: "Coupons", desc: "مجتمع تشاركي. يجمع المستخدمون هنا أحدث الكوبونات والصفقات الخفية للبرمجيات من جميع أنحاء الويب." },
+            { id: 31, name: "Lifetime Tech Deals", url: "https://www.lifetimo.com", category: "LTD", desc: "موقع 'مجمع' (Aggregator) ممتاز. يعرض لك جدولاً واحداً فيه كل الصفقات النشطة حالياً في AppSumo وغيرها." },
+            { id: 32, name: "Design Cuts", url: "https://www.designcuts.com", category: "Design", desc: "يركز على الجودة العالية جداً. حزم التصميم هنا تأتي مع تراخيص استخدام موسعة وشاملة للمحترفين." },
+            { id: 33, name: "InkyDeals", url: "https://www.inkydeals.com", category: "Design", desc: "صفقات ضخمة للموارد الجرافيكية. تجد هنا حزماً تحتوي على آلاف العناصر (Vectors, Textures) بسعر زهيد." },
+            { id: 34, name: "RocketHub", url: "https://www.rockethub.com", category: "LTD", desc: "منصة صفقات أسسها رواد أعمال. تركز على تقديم أدوات عالية الجودة تساعد في نمو الأعمال التجارية." },
+            { id: 35, name: "DealJumbo", url: "https://www.dealjumbo.com", category: "Design", desc: "موقع يركز بشكل خاص على الخطوط (Fonts) والجرافيكس الفني، ويقدم قسماً للصفقات المجانية." },
+            { id: 36, name: "Startups.com", url: "https://www.startups.com", category: "Startups", desc: "منصة تعليمية شاملة، توفر أدوات لبناء خطط العمل، ومجتمع استشاري، وخصومات للشركات." },
+            { id: 37, name: "Prime Club", url: "https://www.primeclub.co", category: "LTD", desc: "نادي حصري للصفقات. يقدم عروضاً مختارة بعناية فائقة للأعضاء فقط، غالباً لأدوات ناضجة وقوية." },
+            { id: 38, name: "AI Market", url: "https://www.ai-market.co.jp/en", category: "AI", desc: "بوابة وسوق يربط بين مطوري الذكاء الاصطناعي والشركات، مع تركيز على السوق الآسيوي والعالمي." },
+            { id: 39, name: "SyncWin AI", url: "https://www.syncwin.com/ai-deals", category: "AI", desc: "مدونة متخصصة جداً في مراجعة وتجميع صفقات الـ AI والـ LTD مع تحليلات معمقة للأدوات." },
+            { id: 40, name: "Sell AI Tool", url: "https://www.sellaitool.com", category: "AI", desc: "سوق متخصص في بيع وشراء سكربتات وأكواد وأدوات الذكاء الاصطناعي الجاهزة." },
+            { id: 41, name: "LTD Hunt", url: "https://www.ltdhunt.com", category: "Aggregator", desc: "محرك بحث بسيط وسريع 'يصطاد' الصفقات الجديدة فور نزولها في المواقع المختلفة." },
+            { id: 42, name: "DealFuel", url: "https://www.dealfuel.com", category: "Tech", desc: "صفقات متنوعة للمطورين (WordPress Plugins) والمصممين (Templates) وأصحاب المواقع." },
+            { id: 43, name: "LTDKart", url: "https://www.ltdkart.com", category: "Aggregator", desc: "متجر يجمع أفضل عروض اللايف تايم النشطة ويصنفها بشكل جيد لسهولة التصفح." },
+            { id: 44, name: "SaaS Mantra", url: "https://www.saasmantra.com", category: "LTD", desc: "مجتمع تقني نشط يطرح صفقات SaaS حصرية، ويتميز بلقاءات مباشرة (Webinars) مع مؤسسي الأدوات." },
+            { id: 45, name: "LTD Central", url: "https://www.lifetimecentral.com", category: "Aggregator", desc: "نقطة تجمع لأخبار وصفقات البرمجيات، يقدم ملخصات لما هو جديد في عالم الصفقات." },
+            { id: 46, name: "Oncely", url: "https://www.oncely.com", category: "LTD", desc: "سوق صاعد يقدم صفقات برمجيات مدى الحياة، يركز على الأدوات البسيطة والعملية." },
+            { id: 47, name: "SaaS Lucid", url: "https://www.saaslucid.com", category: "Software", desc: "دليل شامل لشركات البرمجيات والخدمات، يساعدك في اكتشاف أدوات SaaS جديدة." },
+            { id: 48, name: "EarlyShark", url: "https://www.earlyshark.com", category: "Startups", desc: "متخصص في اقتناص الصفقات المبكرة جداً للشركات الناشئة قبل أن تنتشر." },
+            { id: 49, name: "Bootstrap Market", url: "https://www.bootstrapmarket.com", category: "Dev", desc: "كنز للمبرمجين، يوفر قوالب وأدوات جاهزة مبنية على إطار العمل Bootstrap." },
+            { id: 50, name: "Product Canyon", url: "https://www.productcanyon.com", category: "News", desc: "منصة لاستعراض ومراجعة المنتجات الرقمية الجديدة، تشبه Product Hunt ولكن بنطاق أصغر." },
+            { id: 51, name: "GetLifetimeDeals", url: "https://www.getlifetimedeals.com", category: "Aggregator", desc: "موقع تجميعي بسيط يعرض قائمة بصفقات الـ LTD المتاحة حالياً." },
+            { id: 52, name: "SaaSWiz", url: "https://www.saaswiz.com", category: "Community", desc: "بدأ كمجتمع فيسبوك نشط ثم تحول لموقع للصفقات التقنية ومراجعات البرمجيات." },
+            { id: 53, name: "Spendbase", url: "https://www.spendbase.co", category: "Startups", desc: "سوق خصومات للشركات يساعد في تقليل المصاريف التشغيلية عبر عروض حصرية." },
+            { id: 54, name: "Pixelo", url: "https://www.pixelo.net", category: "Design", desc: "يوفر حزم تصميم ضخمة (Bundles) وموارد إبداعية بجودة عالية للمصممين." },
+            { id: 55, name: "Ken Moo", url: "https://www.kenmoo.me", category: "Blog", desc: "قائمة صفقات موثوقة يديرها خبير الـ SaaS 'كين مو'، معروف بمراجعاته الصريحة جداً." },
+            { id: 56, name: "Indie Hackers Deals", url: "https://www.indiehackers.com/deals", category: "Community", desc: "صفقات مخصصة من وإلى المطورين المستقلين داخل مجتمع Indie Hackers الشهير." },
+            { id: 57, name: "FreeClusters", url: "https://www.freeclusters.com", category: "Free", desc: "موقع لتجميع الموارد والأدوات المجانية (خطوط، أيقونات، صور) في مكان واحد." },
+            { id: 58, name: "SaaS Guru", url: "https://www.saas-guru.info", category: "Info", desc: "مصدر للمعلومات والتحليلات عن سوق البرمجيات وصفقات الـ SaaS." },
+            { id: 59, name: "AppSilo", url: "https://www.appsilo.com", category: "LTD", desc: "متجر لتطبيقات وصفقات البرمجيات، يقدم عروضاً متنوعة بأسعار مخفضة." },
+            { id: 60, name: "GrowthTactics", url: "https://www.growthtactics.io", category: "Marketing", desc: "يركز على الأدوات والتكتيكات التي تساعد في النمو السريع للمشاريع والتسويق." },
+            { id: 61, name: "Appsfomo", url: "https://www.appsfomo.com", category: "News", desc: "خدمة تنبيهات وأخبار تبقيك على اطلاع فوري عند صدور أي صفقة جديدة." },
+            { id: 62, name: "Bootstrapps", url: "https://www.bootstrapps.com", category: "Dev", desc: "سوق يقدم قوالب وأدوات جاهزة لتسريع بناء المشاريع الناشئة (Bootstrap Themes)." },
+            { id: 63, name: "LTDPlace", url: "https://www.ltdplace.com", category: "LTD", desc: "سوق لتبادل وبيع الصفقات، وأحياناً تجد فيه صفقات قديمة انتهت من أماكن أخرى." },
+            { id: 64, name: "Techlofy", url: "https://www.techlofy.com", category: "News", desc: "مدونة تقنية تغطي أخبار التكنولوجيا وتقدم قسماً خاصاً للصفقات والعروض." },
+            { id: 65, name: "GrabLTD", url: "https://www.grabltd.com", category: "Aggregator", desc: "موقع لتجميع وعرض الصفقات من مصادر متعددة ليسهل عليك المقارنة." },
+            { id: 66, name: "LTDGuides", url: "https://www.ltdguides.com", category: "Info", desc: "يقدم شروحات وأدلة لكيفية الاستفادة القصوى من صفقات البرمجيات التي تشتريها." },
+            { id: 67, name: "ByPeople", url: "https://www.bypeople.com", category: "Dev", desc: "مكتبة ضخمة للأصول والموارد (مجانية ومدفوعة) للمطورين والمصممين." },
+            { id: 68, name: "LTDDealers", url: "https://www.ltddealers.com", category: "LTD", desc: "شبكة موزعين للصفقات، تعرض مجموعة من العروض البرمجية بأسعار خاصة." },
+            { id: 69, name: "BestLifetimeDeals", url: "https://www.bestlifetimedeals.com", category: "Aggregator", desc: "قائمة منسقة يدوياً تعرض 'الأفضل' فقط من بين مئات الصفقات المنتشرة." },
+            { id: 70, name: "DigitalThink", url: "https://www.digitalthink.io", category: "Blog", desc: "مدونة تهتم بالتسويق الرقمي وتقدم مراجعات وصفقات لأدوات الـ SEO والتسويق." },
+            { id: 71, name: "G2 Deals", url: "https://www.g2.com/deals", category: "Software", desc: "قسم الصفقات في موقع G2 الشهير للمراجعات، حيث يمكنك الحصول على خصومات لبرامج موثوقة." },
+            { id: 72, name: "Capterra Discounts", url: "https://www.capterra.com", category: "Software", desc: "دليل البرمجيات Capterra يقدم أحياناً خصومات حصرية لبعض البرامج المدرجة فيه." },
+            { id: 73, name: "Serchen", url: "https://www.serchen.com", category: "Software", desc: "سوق ومراجعات للخدمات السحابية (Cloud Services) والبرمجيات." },
+            { id: 74, name: "DealFalcon", url: "https://www.dealfalcon.com", category: "Aggregator", desc: "صقر الصفقات؛ يراقب الأسعار ويجمع لك العروض الحالية في مكان واحد." },
+            { id: 75, name: "SoftwareVoucher", url: "https://www.softwarevoucher.com", category: "Coupons", desc: "موقع متخصص في كوبونات الخصم لبرامج الكمبيوتر وبرامج مكافحة الفيروسات." },
+            { id: 76, name: "SaaS Discount", url: "https://www.saasdiscount.com", category: "Coupons", desc: "دليل يجمع خصومات وكوبونات لخدمات الـ SaaS المختلفة." },
+            { id: 77, name: "EarlyBird", url: "https://www.earlybird.im", category: "Startups", desc: "منصة لتبادل المنتجات المبكرة، تسمح للمشتركين بتجربة منتجات بعضهم البعض." },
+            { id: 78, name: "TechDeals", url: "https://www.techdeals.co", category: "Tech", desc: "يركز على الصفقات في مجال الأجهزة التقنية، الدورات التعليمية، والبرمجيات." },
+            { id: 79, name: "LTD Advisor", url: "https://www.ltdadvisor.com", category: "Info", desc: "يقدم نصائح واستشارات حول ما إذا كانت الصفقة تستحق الشراء أم لا." },
+            { id: 80, name: "Internet Marketing Deals", url: "https://www.internetmarketingdeals.com", category: "Marketing", desc: "عروض وتخفيضات مخصصة حصرياً للمسوقين عبر الإنترنت (Affiliate, SEO)." },
+            { id: 81, name: "TemplateMonster", url: "https://www.templatemonster.com", category: "Design", desc: "سوق عملاق لقوالب المواقع الجاهزة (WordPress, Shopify) والإضافات." },
+            { id: 82, name: "ThemeForest", url: "https://www.themeforest.net", category: "Design", desc: "أشهر وأكبر سوق في العالم لقوالب الووردبريس، يحتوي على آلاف الخيارات." },
+            { id: 83, name: "Software Advice", url: "https://www.softwareadvice.com", category: "Software", desc: "يقدم استشارات بشرية لمساعدتك في اختيار البرنامج المناسب لشركتك." },
+            { id: 84, name: "GetApp", url: "https://www.getapp.com", category: "Software", desc: "منصة لاكتشاف تطبيقات الأعمال ومقارنتها جنباً إلى جنب." },
+            { id: 85, name: "LifetimeDeal", url: "https://www.lifetimedeal.com", category: "LTD", desc: "موقع متخصص في عرض وترويج عروض مدى الحياة الحالية." },
+            { id: 86, name: "SnapUpLTD", url: "https://www.snapupltd.com", category: "LTD", desc: "يركز على الصفقات السريعة والمميزة التي قد تنتهي قريباً." }
+        ];
+
+        // --- منطق التطبيق (Sorting Logic & Jump) ---
+        let currentMode = 'original'; 
+        const listContainer = document.getElementById('listContainer');
+        const btnOriginal = document.getElementById('btnOriginal');
+        const btnCustom = document.getElementById('btnCustom');
+
+        function getCustomOrder() {
+            const saved = localStorage.getItem('myDealsOrder_Full86'); 
+            if (saved) return JSON.parse(saved);
+            return allSites.map(s => s.id);
+        }
+
+        function saveCustomOrder(orderArray) {
+            localStorage.setItem('myDealsOrder_Full86', JSON.stringify(orderArray));
+        }
+
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === 'original') {
+                btnOriginal.classList.add('active');
+                btnCustom.classList.remove('active');
+                document.getElementById('searchInput').disabled = false;
+                document.getElementById('searchInput').placeholder = "بحث عن موقع، أو وصف...";
+                renderList(allSites);
+            } else {
+                btnCustom.classList.add('active');
+                btnOriginal.classList.remove('active');
+                document.getElementById('searchInput').value = ''; 
+                document.getElementById('searchInput').disabled = true;
+                document.getElementById('searchInput').placeholder = "الترتيب مفعل (البحث متوقف)...";
+                renderCustomList();
+            }
+        }
+
+        function jumpToRank(currentIndex, newRank) {
+            let order = getCustomOrder();
+            if (newRank < 1) newRank = 1;
+            if (newRank > order.length) newRank = order.length;
+            
+            const itemID = order[currentIndex];
+            order.splice(currentIndex, 1);
+            order.splice(newRank - 1, 0, itemID);
+            
+            saveCustomOrder(order);
+            renderCustomList();
+        }
+
+        function renderCustomList() {
+            const order = getCustomOrder();
+            const sortedSites = order.map(id => allSites.find(s => s.id === id)).filter(s => s);
+            listContainer.innerHTML = '';
+            sortedSites.forEach((site, index) => {
+                listContainer.innerHTML += createCardHTML(site, index, true);
+            });
+        }
+
+        function renderList(items) {
+            listContainer.innerHTML = '';
+            items.forEach((site, index) => {
+                listContainer.innerHTML += createCardHTML(site, index, false);
+            });
+        }
+
+        function createCardHTML(site, index, isCustom) {
+            let tagClass = 'tag-ltd';
+            if(site.category.includes('Free')) tagClass = 'tag-free';
+            if(site.category.includes('AI')) tagClass = 'tag-ai';
+
+            let appButton = '';
+            if(site.app) appButton = `<a href="${site.app}" class="btn btn-app" target="_blank"> App Store</a>`;
+
+            let rankControls = '';
+            let customClass = '';
+            if (isCustom) {
+                customClass = 'custom-mode';
+                const rank = index + 1;
+                rankControls = `
+                    <div class="rank-controls">
+                        <span style="font-size:12px; font-weight:bold; color:var(--primary);">الترتيب:</span>
+                        <input type="number" class="rank-input" value="${rank}" onchange="jumpToRank(${index}, this.value)">
+                        <button class="move-btn btn-top" onclick="jumpToRank(${index}, 1)">▲ للأعلى</button>
+                        <button class="move-btn btn-bottom" onclick="jumpToRank(${index}, 86)">▼ للأسفل</button>
+                    </div>
+                `;
+            }
+
+            return `
+            <div class="card ${customClass}">
+                ${rankControls}
+                <div class="card-header">
+                    <span class="site-name">${site.name}</span>
+                    <span class="rank-badge">#${index + 1}</span>
+                </div>
+                <div style="margin-bottom:5px;">
+                    <span class="tag ${tagClass}">${site.category}</span>
+                </div>
+                <div class="desc">${site.desc}</div>
+                <div class="actions">
+                    <a href="${site.url}" class="btn btn-visit" target="_blank">زيارة الموقع</a>
+                    ${appButton}
+                </div>
+            </div>
+            `;
+        }
+
+        function filterList() {
+            if(currentMode === 'custom') return;
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allSites.filter(site => 
+                site.name.toLowerCase().includes(query) || 
+                site.desc.toLowerCase().includes(query) ||
+                site.category.toLowerCase().includes(query)
+            );
+            renderList(filtered);
+        }
+
+        renderList(allSites);
+    </script>
+</body>
+</html>
